@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Design Brief</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f4f6;
+  margin: 0;
+  padding: 30px;
+}
+.container {
+  max-width: 900px;
+  background: #fff;
+  margin: auto;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+textarea {
+  width: 100%;
+  height: 220px;
+  padding: 15px;
+  font-size: 16px;
+  border-radius: 12px;
+  border: 1px solid #ccc;
+}
+input[type="file"], input[type="email"] {
+  margin-top: 12px;
+}
+button {
+  margin-top: 15px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #4f46e5;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+button.secondary {
+  background: #059669;
+}
+.media-grid {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 15px;
+}
+.media-item img, video {
+  width: 100%;
+  border-radius: 10px;
+}
+audio {
+  width: 100%;
+}
+.note {
+  font-size: 13px;
+  color: #666;
+  margin-top: 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>Design Brief</h1>
+
+<textarea id="brief" placeholder="Write your design brief here..."></textarea>
+
+<h3>Add images, videos, or sounds</h3>
+<input type="file" id="mediaInput" multiple accept="image/*,video/*,audio/*">
+
+<div class="media-grid" id="mediaGrid"></div>
+
+<h3>Save / Share</h3>
+<div class="actions">
+  <button class="secondary" onclick="downloadTXT()">Save as TXT</button>
+  <button class="secondary" onclick="downloadHTML()">Save as HTML</button>
+</div>
+
+<h3>Send to Teacher</h3>
+<input type="email" id="teacherEmail" placeholder="Teacher's email address">
+<button onclick="sendEmail()">Send Design Brief</button>
+
+<p class="note">
+  Auto-saved in your browser • Files are saved to your computer • Email sends text content
+</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+
+<script>
+emailjs.init("YOUR_PUBLIC_KEY"); // replace with EmailJS public key
+
+const brief = document.getElementById("brief");
+const mediaInput = document.getElementById("mediaGrid");
+
+brief.value = localStorage.getItem("briefText") || "";
+
+brief.addEventListener("input", () => {
+  localStorage.setItem("briefText", brief.value);
+});
+
+// MEDIA STORAGE
+const input = document.getElementById("mediaInput");
+const grid = document.getElementById("mediaGrid");
+let media = JSON.parse(localStorage.getItem("briefMedia") || "[]");
+media.forEach(renderMedia);
+
+input.addEventListener("change", () => {
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const item = { type: file.type, data: reader.result };
+      media.push(item);
+      localStorage.setItem("briefMedia", JSON.stringify(media));
+      renderMedia(item);
+    };
+    reader.readAsDataURL(file);
+  });
+});
+
+// RENDER MEDIA
+function renderMedia(item) {
+  const div = document.createElement("div");
+  div.className = "media-item";
+
+  let el;
+  if (item.type.startsWith("image")) el = document.createElement("img");
+  else if (item.type.startsWith("video")) { el = document.createElement("video"); el.controls = true; }
+  else { el = document.createElement("audio"); el.controls = true; }
+
+  el.src = item.data;
+  div.appendChild(el);
+  grid.appendChild(div);
+}
+
+// DOWNLOAD FUNCTIONS
+function downloadTXT() {
+  const blob = new Blob([brief.value], { type: "text/plain" });
+  saveFile(blob, "design-
